@@ -1,36 +1,54 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SNII·Citas — Clasificador de Citas Académicas
 
-## Getting Started
+Herramienta web para clasificar las citas académicas de investigadores según los criterios del **Sistema Nacional de Investigadoras e Investigadores (SNII)** de México, operado por la **Secihiti** (antes CONACYT).
 
-First, run the development server:
+> **Herramienta no oficial.** No afiliada al SNII ni a la Secihiti. Datos de [OpenAlex](https://openalex.org) (CC0).
+
+## Demo
+
+**https://emmanueldelrealg.github.io/CitasSNII/**
+
+## Clasificación de citas
+
+| Tipo | Descripción |
+|------|-------------|
+| **Tipo A** | Completamente independiente — ningún autor del citante es coautor del citado |
+| **Tipo B** | Sin autocita directa — el investigador NO es autor del citante (incluye Tipo A) |
+| **Tipo C** | Autocita — el investigador es autor del citante |
+
+Relación garantizada: `Total ≥ Tipo B ≥ Tipo A`
+
+## Funcionalidades
+
+- Búsqueda por **ORCID**, por **nombre** o por **DOI**
+- Filtro temporal opcional (presets "Últimos 3/5 años" o rango personalizado)
+- Barra de progreso con pasos descriptivos
+- Tarjetas resumen A/B/C con filtrado interactivo
+- Lista colapsable de obras con detalle de cada cita
+- Exportación a **CSV compatible con Excel** (UTF-8 BOM)
+
+## Fuente de datos
+
+[OpenAlex](https://openalex.org) — API pública, gratuita, sin registro.
+
+## Ejecución local
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Abre [http://localhost:3000](http://localhost:3000) en tu navegador.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Stack
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- [Next.js 14](https://nextjs.org) (App Router, TypeScript)
+- [Tailwind CSS](https://tailwindcss.com)
+- Componentes UI propios inspirados en shadcn/ui
+- Sin backend — todo el fetch se hace desde el cliente
 
-## Learn More
+## Créditos
 
-To learn more about Next.js, take a look at the following resources:
+Inspirado en [snii-citas.onrender.com](https://snii-citas.onrender.com), herramienta original creada por **Ricardo Aguilar Garay** ([ORCID 0000-0002-3566-1330](https://orcid.org/0000-0002-3566-1330)).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Datos proporcionados por [OpenAlex](https://openalex.org) bajo licencia CC0.
