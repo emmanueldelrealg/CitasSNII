@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SNII·Citas — Clasificador de Citas Académicas</title>
+  <meta name="description" content="Herramienta no oficial para clasificar citas académicas según los criterios del SNII (Secihiti). Tipo A, B y C. Datos de OpenAlex.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+/* ── Reset ───────────────────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+button{cursor:pointer;font-family:inherit;border:none;background:none}
+a{color:inherit;text-decoration:none}
+input,textarea,select{font-family:inherit}
+ul,ol{list-style:none}
+
+/* ── Variables ───────────────────────────────────────────── */
+:root{
+  --bg:#f4efe6;--card:#faf6f0;--ink:#0d1117;
+  --accent:#c8401a;--gold:#b5892a;--muted:#7a7265;
+  --border:#d8d0c4;--light:#e8e2d8;--hero:#0d1117;
+  --a:#1a6b3c;--a-bg:#edf6f1;
+  --b:#1a508a;--b-bg:#eef3fb;
+  --c:#8b2252;--c-bg:#faedf4;
+  --grad-total:linear-gradient(135deg,#3d3028,#0d1117);
+  --grad-a:linear-gradient(135deg,#1a6b3c,#0f4525);
+  --grad-b:linear-gradient(135deg,#1a508a,#0d2e60);
+  --grad-c:linear-gradient(135deg,#8b2252,#5a1035);
+}
+
+/* ── Base ────────────────────────────────────────────────── */
+body{font-family:"DM Sans",system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;font-size:15px;line-height:1.6}
+.font-mono{font-family:"DM Mono",monospace}
+
+/* ── Layout ──────────────────────────────────────────────── */
+.container{max-width:1100px;margin:0 auto;padding:0 1rem}
+
+/* ── Header ──────────────────────────────────────────────── */
+.site-header{position:sticky;top:0;z-index:100;background:var(--hero);border-bottom:3px solid var(--accent)}
+.site-header .container{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding-top:.75rem;padding-bottom:.75rem}
+.header-logo{font-family:Georgia,serif;font-size:1.1rem;font-weight:700;color:#fff;white-space:nowrap}
+.header-sub{font-size:.75rem;color:var(--muted);font-family:"DM Mono",monospace;border-left:1px solid #3d3028;padding-left:.75rem;display:none}
+@media(min-width:480px){.header-sub{display:block}}
+.header-actions{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+
+/* ── Hero ────────────────────────────────────────────────── */
+.hero{background:var(--hero);padding:2.5rem 0 0}
+.hero-text{text-align:center;margin-bottom:2rem}
+.hero-title{font-family:Georgia,serif;font-size:clamp(1.5rem,4vw,2.2rem);font-weight:700;color:#fff;line-height:1.2}
+.hero-sub{margin-top:.75rem;font-size:.9rem;color:var(--muted);max-width:500px;margin-inline:auto}
+.hero-sub .gold{color:var(--gold)}
+
+/* ── Buttons ─────────────────────────────────────────────── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;font-weight:600;border-radius:.5rem;transition:all .15s;outline:none;border:none;font-family:inherit;cursor:pointer;white-space:nowrap}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-sm{font-size:.8rem;padding:.4rem .9rem}
+.btn-md{font-size:.875rem;padding:.55rem 1.1rem}
+.btn-lg{font-size:1rem;padding:.7rem 1.5rem}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover:not(:disabled){background:#a8330e}
+.btn-outline{background:transparent;color:var(--ink);border:1px solid var(--border)}
+.btn-outline:hover:not(:disabled){background:var(--bg);border-color:var(--accent);color:var(--accent)}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid transparent}
+.btn-ghost:hover:not(:disabled){background:var(--light);color:var(--ink)}
+.btn-header-outline{background:transparent;color:#f4efe6;border:1px solid #3d3028}
+.btn-header-outline:hover:not(:disabled){background:#1e2730;border-color:var(--accent)}
+.btn-header-ghost{background:transparent;color:var(--muted);border:1px solid transparent}
+.btn-header-ghost:hover:not(:disabled){background:#1e2730;color:#fff}
+
+/* ── Pill filters ─────────────────────────────────────────── */
+.pill{font-size:.75rem;padding:.3rem .8rem;border-radius:999px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;transition:all .15s;font-family:inherit}
+.pill:hover{border-color:var(--accent);color:var(--accent)}
+.pill.active-all{background:var(--ink);color:#fff;border-color:var(--ink)}
+.pill.active-a{background:var(--a);color:#fff;border-color:var(--a)}
+.pill.active-b{background:var(--b);color:#fff;border-color:var(--b)}
+.pill.active-c{background:var(--c);color:#fff;border-color:var(--c)}
+
+/* ── Badges ──────────────────────────────────────────────── */
+.badge{display:inline-flex;align-items:center;border-radius:999px;padding:.15rem .6rem;font-size:.7rem;font-weight:700;font-family:"DM Mono",monospace;white-space:nowrap}
+.badge-a{background:var(--a-bg);color:var(--a);border:1px solid rgba(26,107,60,.2)}
+.badge-b{background:var(--b-bg);color:var(--b);border:1px solid rgba(26,80,138,.2)}
+.badge-c{background:var(--c-bg);color:var(--c);border:1px solid rgba(139,34,82,.2)}
+.badge-n{background:var(--light);color:var(--ink);border:1px solid var(--border)}
+
+/* ── Card ────────────────────────────────────────────────── */
+.card{background:var(--card);border:1px solid var(--border);border-radius:1rem}
+
+/* ── Tab bar ─────────────────────────────────────────────── */
+.tab-bar{display:flex;border-bottom:1px solid var(--border);background:var(--bg);border-radius:1rem 1rem 0 0}
+.tab-btn{flex:1;padding:.75rem .5rem;font-size:.85rem;font-weight:600;background:none;border:none;color:var(--muted);border-bottom:2px solid transparent;transition:color .15s,border-color .15s;cursor:pointer;font-family:inherit}
+.tab-btn.active{color:var(--accent);border-bottom-color:var(--accent);background:var(--card)}
+
+/* ── Form ────────────────────────────────────────────────── */
+.form-label{display:block;font-size:.85rem;font-weight:500;margin-bottom:.4rem}
+input[type="text"],input[type="number"],textarea{width:100%;border:1px solid var(--border);border-radius:.5rem;background:#fff;padding:.6rem .9rem;font-size:.875rem;color:var(--ink);transition:border-color .15s,box-shadow .15s;outline:none}
+input[type="text"]:focus,input[type="number"]:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(200,64,26,.12)}
+input::placeholder,textarea::placeholder{color:var(--muted)}
+textarea{resize:none}
+
+/* ── Search card ─────────────────────────────────────────── */
+.search-card{max-width:640px;margin:0 auto;border-radius:1.125rem 1.125rem 0 0;border-bottom:none;background:var(--card);border:1px solid var(--border);border-bottom:none}
+.search-body{padding:1.25rem}
+.search-row{display:flex;gap:.5rem;align-items:flex-end}
+.search-row input,.search-row textarea{flex:1}
+
+/* ── Autocomplete ─────────────────────────────────────────── */
+.autocomplete{border-radius:.75rem;border:1px solid var(--border);overflow:hidden;margin-top:.5rem}
+.autocomplete-header{padding:.4rem .9rem;font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);background:var(--bg);border-bottom:1px solid var(--border)}
+.autocomplete-list{max-height:16rem;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--border) var(--bg)}
+.autocomplete-item{width:100%;text-align:left;background:none;border:none;padding:.7rem .9rem;border-bottom:1px solid var(--border);transition:background .1s;cursor:pointer;font-family:inherit}
+.autocomplete-item:last-child{border-bottom:none}
+.autocomplete-item:hover{background:var(--bg)}
+.autocomplete-item:disabled{opacity:.5;cursor:not-allowed}
+.ai-name{font-size:.875rem;font-weight:600;text-align:left}
+.ai-meta{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.2rem}
+.ai-meta-item{font-size:.75rem;color:var(--muted)}
+
+/* ── Year filter ─────────────────────────────────────────── */
+.year-filter{border-top:1px solid var(--border);padding-top:1.1rem;margin-top:1.1rem}
+.year-filter-title{font-size:.875rem;font-weight:500;margin-bottom:.6rem}
+.year-presets{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.75rem}
+.year-inputs{display:flex;align-items:flex-end;gap:.5rem}
+.year-sep{color:var(--muted);flex-shrink:0;padding-bottom:.65rem}
+
+/* ── Progress ────────────────────────────────────────────── */
+.progress-track{width:100%;height:8px;border-radius:999px;background:var(--light);overflow:hidden}
+.progress-fill{height:100%;border-radius:999px;background:var(--accent);transition:width .3s ease-out}
+
+/* ── Spinner ─────────────────────────────────────────────── */
+@keyframes spin{to{transform:rotate(360deg)}}
+.spinner{width:4rem;height:4rem;border:4px solid var(--light);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+
+/* ── Summary cards ───────────────────────────────────────── */
+.summary-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:.75rem}
+@media(min-width:600px){.summary-grid{grid-template-columns:repeat(4,1fr)}}
+.summary-card{border-radius:1rem;padding:1.1rem 1rem;color:#fff;cursor:pointer;transition:transform .2s,box-shadow .2s;border:2px solid transparent;text-align:left;font-family:inherit}
+.summary-card:hover{transform:scale(1.03);box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.summary-card.selected{border-color:rgba(255,255,255,.6);transform:scale(1.05);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.sc-label{font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;opacity:.8;margin-bottom:.3rem}
+.sc-count{font-size:2.5rem;font-weight:700;font-family:"DM Mono",monospace;line-height:1}
+.sc-desc{font-size:.7rem;opacity:.65;margin-top:.4rem}
+.sc-active{font-size:.65rem;font-weight:700;margin-top:.4rem;opacity:.9}
+
+/* ── Researcher card ─────────────────────────────────────── */
+.researcher-card{background:var(--card);border:1px solid var(--border);border-radius:1rem;padding:1.1rem;margin-bottom:1.25rem}
+.researcher-row{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:1rem}
+.researcher-name{font-family:Georgia,serif;font-size:1.3rem;font-weight:700}
+.researcher-meta{display:flex;flex-wrap:wrap;gap:.5rem .75rem;margin-top:.5rem;align-items:center;font-size:.8rem}
+.r-orcid{color:var(--gold);font-family:"DM Mono",monospace}
+.r-orcid:hover{text-decoration:underline}
+.r-muted{color:var(--muted)}
+.works-analyzed{text-align:right}
+.wa-label{font-size:.75rem;color:var(--muted)}
+.wa-num{font-family:"DM Mono",monospace;font-size:1.5rem;font-weight:700}
+
+/* ── Relation bar ─────────────────────────────────────────── */
+.relation-bar{border-radius:.75rem;background:var(--bg);border:1px solid var(--border);padding:.6rem 1rem;display:flex;flex-wrap:wrap;gap:.5rem .75rem;align-items:center;font-size:.8rem;color:var(--muted)}
+.rel-num{font-family:"DM Mono",monospace;font-weight:700}
+
+/* ── Works list ──────────────────────────────────────────── */
+.works-list{border-radius:1rem;border:1px solid var(--border);overflow:hidden}
+.works-list-header{padding:.6rem 1.1rem;border-bottom:1px solid var(--border);background:var(--bg);display:flex;align-items:center;justify-content:space-between;border-radius:1rem 1rem 0 0}
+.work-item{border-bottom:1px solid var(--border)}
+.work-item:last-child{border-bottom:none}
+.work-trigger{width:100%;text-align:left;background:var(--card);border:none;display:flex;align-items:flex-start;gap:.75rem;padding:.9rem 1.1rem;transition:background .15s;cursor:pointer;font-family:inherit}
+.work-trigger:hover{background:var(--bg)}
+.work-chevron{flex-shrink:0;margin-top:.25rem;font-size:.7rem;color:var(--muted);transition:transform .2s;display:inline-block}
+.work-item.open .work-chevron{transform:rotate(90deg)}
+.work-info{flex:1;min-width:0}
+.work-title{font-size:.875rem;font-weight:600;line-height:1.4;color:var(--ink)}
+.work-meta{display:flex;flex-wrap:wrap;gap:.3rem .5rem;margin-top:.35rem;align-items:center}
+.work-meta-item{font-size:.75rem;color:var(--muted)}
+.work-meta-doi{font-family:"DM Mono",monospace;color:var(--gold);font-size:.7rem}
+.work-meta-doi:hover{text-decoration:underline}
+.work-badges{display:flex;flex-wrap:wrap;gap:.3rem;flex-shrink:0;align-items:flex-start;padding-top:.1rem}
+.work-content{display:none;padding:.75rem 1.1rem 1rem;background:var(--card)}
+.work-item.open .work-content{display:block}
+.cite-filter-row{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.9rem}
+
+/* ── Cite cards ──────────────────────────────────────────── */
+.cite-grid{display:grid;gap:.6rem}
+@media(min-width:620px){.cite-grid{grid-template-columns:repeat(2,1fr)}}
+.cite-card{border-radius:.75rem;border:1px solid;padding:.9rem;display:flex;flex-direction:column;gap:.45rem}
+.cite-card-a{background:var(--a-bg);border-color:rgba(26,107,60,.15)}
+.cite-card-b{background:var(--b-bg);border-color:rgba(26,80,138,.15)}
+.cite-card-c{background:var(--c-bg);border-color:rgba(139,34,82,.15)}
+.cite-title{font-size:.825rem;font-weight:600;line-height:1.4;color:var(--ink)}
+.cite-title:hover{color:var(--accent)}
+.cite-authors{font-size:.75rem;color:var(--muted);line-height:1.4}
+.cite-meta{display:flex;flex-wrap:wrap;gap:.3rem .5rem;align-items:center}
+.cite-journal{font-size:.75rem;font-style:italic;color:var(--muted)}
+.cite-year{font-size:.75rem;font-family:"DM Mono",monospace;color:var(--muted)}
+.cite-doi{font-size:.7rem;font-family:"DM Mono",monospace;color:var(--gold)}
+.cite-footer{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-top:.1rem}
+.cite-link{font-size:.75rem;font-weight:600;color:var(--accent);display:flex;align-items:center;gap:.2rem}
+.cite-link:hover{text-decoration:underline}
+.cite-cited{font-size:.7rem;font-family:"DM Mono",monospace;color:var(--muted)}
+
+/* ── Legend ──────────────────────────────────────────────── */
+.legend-card{padding:1.1rem}
+.legend-title{font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:.9rem}
+.legend-items{display:flex;flex-direction:column;gap:.6rem}
+.legend-item{display:flex;align-items:flex-start;gap:.6rem;border-radius:.6rem;padding:.6rem}
+.legend-item-a{background:var(--a-bg);border:1px solid rgba(26,107,60,.12)}
+.legend-item-b{background:var(--b-bg);border:1px solid rgba(26,80,138,.12)}
+.legend-item-c{background:var(--c-bg);border:1px solid rgba(139,34,82,.12)}
+.legend-badge{flex-shrink:0;border-radius:999px;padding:.2rem .55rem;font-size:.7rem;font-weight:700;font-family:"DM Mono",monospace;color:#fff;white-space:nowrap}
+.legend-badge-a{background:var(--a)}
+.legend-badge-b{background:var(--b)}
+.legend-badge-c{background:var(--c)}
+.legend-desc{font-size:.78rem;color:var(--ink);line-height:1.5}
+.legend-formula{margin-top:.75rem;font-size:.75rem;color:var(--muted)}
+.legend-formula code{font-family:"DM Mono",monospace;font-size:.75rem}
+
+/* ── Loading ─────────────────────────────────────────────── */
+.loading-wrap{display:flex;flex-direction:column;align-items:center;gap:1.5rem;padding:4rem 1rem}
+.loading-step{font-size:.875rem;font-weight:500;text-align:center;color:var(--ink);max-width:420px}
+.loading-hint{font-size:.75rem;color:var(--muted);margin-top:.3rem;text-align:center}
+.loading-progress-wrap{width:100%;max-width:400px}
+.loading-labels{display:flex;justify-content:space-between;margin-top:.4rem;font-size:.7rem;color:var(--muted);font-family:"DM Mono",monospace}
+.steps-box{width:100%;max-width:400px;background:var(--card);border:1px solid var(--border);border-radius:.75rem;padding:1rem}
+.steps-title{font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:.75rem}
+.step-row{display:flex;align-items:center;gap:.6rem;margin-bottom:.5rem}
+.step-row:last-child{margin-bottom:0}
+.step-num{flex-shrink:0;width:1.25rem;height:1.25rem;border-radius:50%;font-size:.65rem;font-weight:700;font-family:"DM Mono",monospace;display:flex;align-items:center;justify-content:center}
+.step-num-done{background:var(--a);color:#fff}
+.step-num-active{background:var(--accent);color:#fff}
+.step-num-pending{background:var(--light);color:var(--muted)}
+.step-label{font-size:.75rem}
+.step-label-done{color:var(--a);font-weight:500}
+.step-label-active{color:var(--accent);font-weight:600}
+.step-label-pending{color:var(--muted)}
+
+/* ── Error ───────────────────────────────────────────────── */
+.error-card{max-width:540px;margin:2rem auto;background:var(--c-bg);border:1px solid rgba(139,34,82,.2);border-radius:1rem;padding:2rem;text-align:center}
+.error-icon{font-size:2rem}
+.error-title{margin-top:.75rem;font-size:1.1rem;font-weight:600;color:var(--c)}
+.error-msg{margin-top:.5rem;font-size:.875rem;color:rgba(139,34,82,.75);line-height:1.6}
+
+/* ── Method note ─────────────────────────────────────────── */
+.method-card{background:var(--card);border:1px solid var(--border);border-radius:1rem;padding:1.1rem}
+.method-title{font-size:.875rem;font-weight:600;margin-bottom:.6rem}
+.method-text{font-size:.78rem;color:var(--muted);line-height:1.65}
+.method-list{margin:.4rem 0 .4rem 1.1rem;font-size:.78rem;color:var(--muted);line-height:1.8}
+
+/* ── Disclaimer ──────────────────────────────────────────── */
+.disclaimer{display:flex;align-items:flex-start;gap:.6rem;background:var(--card);border-radius:1rem;border:1px solid var(--border);padding:1rem}
+.disc-icon{font-size:1.1rem;flex-shrink:0;color:var(--gold);margin-top:.1rem}
+.disc-title{font-size:.875rem;font-weight:600;margin-bottom:.25rem}
+.disc-text{font-size:.78rem;color:var(--muted);line-height:1.6}
+
+/* ── How-to ──────────────────────────────────────────────── */
+.howto{background:var(--card);border-radius:1rem;border:1px solid var(--border);padding:1rem}
+.howto-title{font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:.9rem}
+.howto-list{display:flex;flex-direction:column;gap:.7rem}
+.howto-item{display:flex;align-items:flex-start;gap:.6rem}
+.howto-num{flex-shrink:0;width:1.4rem;height:1.4rem;border-radius:50%;background:var(--accent);color:#fff;font-size:.7rem;font-weight:700;font-family:"DM Mono",monospace;display:flex;align-items:center;justify-content:center}
+.howto-step-title{font-size:.875rem;font-weight:600}
+.howto-step-desc{font-size:.78rem;color:var(--muted);margin-top:.1rem}
+
+/* ── Layout ──────────────────────────────────────────────── */
+.main-content{padding:2rem 0 3rem}
+.section{margin-bottom:1.25rem}
+.results-grid{display:flex;flex-direction:column;gap:1.25rem}
+.two-col{display:grid;gap:1.5rem}
+@media(min-width:768px){.two-col{grid-template-columns:1fr 300px}}
+.filter-row{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem}
+.filter-label{font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);white-space:nowrap}
+.empty-state{text-align:center;padding:2rem 1rem;color:var(--muted);font-size:.875rem}
+
+/* ── Footer ──────────────────────────────────────────────── */
+.site-footer{border-top:1px solid var(--border);background:var(--card);margin-top:3rem}
+.site-footer .container{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:1.5rem;padding-top:1.5rem;padding-bottom:1.5rem}
+.footer-col{font-size:.75rem;color:var(--muted);line-height:1.8}
+.footer-brand{font-weight:600;color:var(--ink);font-size:.875rem;display:block;margin-bottom:.2rem}
+.footer-link{color:var(--accent)}
+.footer-link:hover{text-decoration:underline}
+.footer-orcid{font-family:"DM Mono",monospace;color:var(--gold)}
+.footer-orcid:hover{text-decoration:underline}
+.footer-right{text-align:right}
+
+/* ── Inline alert ─────────────────────────────────────────── */
+.inline-alert{display:flex;align-items:flex-start;gap:.5rem;background:#faedf4;border:1px solid rgba(139,34,82,.2);border-radius:.75rem;padding:.75rem;margin-top:.75rem}
+.inline-alert p{font-size:.8rem;color:var(--c);line-height:1.5}
+
+/* ── Responsive ──────────────────────────────────────────── */
+@media(max-width:460px){
+  .summary-grid{grid-template-columns:repeat(2,1fr)}
+  .sc-count{font-size:2rem}
+}
+  </style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+'use strict';
+/* ═══════════════════════════════════════════════════════════
+   CONSTANTS
+═══════════════════════════════════════════════════════════ */
+const BASE = 'https://api.openalex.org';
+const MAILTO = 'mailto=snii-citas@app.mx';
+const MAX = 500;
+const PER = 200;
+const CY = new Date().getFullYear();
+
+/* ═══════════════════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════════════════ */
+const S = {
+  appState: 'idle',       // idle | loading | results | error
+  result: null,
+  filterType: 'all',      // all | a | b | c
+  loadingStep: '',
+  loadingCurrent: 0,
+  loadingTotal: 0,
+  searchResults: [],
+  doiAuthors: [],
+  searching: false,
+  error: null,
+  yearFrom: '',
+  yearTo: '',
+  searchMode: 'orcid',   // orcid | name | doi
+  orcidInput: '',
+  nameInput: '',
+  doiInput: '',
+};
+
+// Per-work UI state (preserved across renders)
+const openWorks = new Set();
+const citFilters = new Map();
+
+/* ═══════════════════════════════════════════════════════════
+   OPENALEX API
+═══════════════════════════════════════════════════════════ */
+function qs(o) {
+  return Object.entries(o)
+    .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
+    .join('&');
+}
+
+function sid(id) {
+  return id.split('/').filter(Boolean).pop();
+}
+
+async function oaFetch(url) {
+  const sep = url.includes('?') ? '&' : '?';
+  const r = await fetch(`${url}${sep}${MAILTO}`);
+  if (!r.ok) {
+    const t = await r.text().catch(() => '');
+    throw new Error(`OpenAlex ${r.status}: ${t.slice(0, 200)}`);
+  }
+  return r.json();
+}
+
+async function getAuthorByOrcid(orcid) {
+  const c = orcid.replace(/https?:\/\/orcid\.org\//i, '').trim();
+  return oaFetch(`${BASE}/authors/https://orcid.org/${c}`);
+}
+
+async function getAuthorById(id) {
+  return oaFetch(`${BASE}/authors/${sid(id)}`);
+}
+
+async function searchAuthors(name) {
+  const d = await oaFetch(`${BASE}/authors?${qs({
+    search: name, per_page: 10,
+    select: 'id,display_name,orcid,works_count,cited_by_count,last_known_institutions,summary_stats'
+  })}`);
+  return Array.isArray(d?.results) ? d.results : [];
+}
+
+async function getWorkByDoi(doi) {
+  const c = doi.replace(/https?:\/\/doi\.org\//i, '').trim();
+  return oaFetch(`${BASE}/works/https://doi.org/${c}?select=id,display_name,authorships,doi,publication_year,cited_by_count,primary_location`);
+}
+
+function buildYF(from, to) {
+  if (!from && !to) return '';
+  return `,publication_year:${from || 1900}-${to || CY}`;
+}
+
+async function getWorksForAuthor(authorId, from, to, onProgress) {
+  const f = `author.id:${sid(authorId)},is_paratext:false${buildYF(from, to)}`;
+  const sel = 'id,doi,display_name,publication_year,cited_by_count,authorships,primary_location';
+
+  const pg1 = await oaFetch(`${BASE}/works?${qs({ filter: f, per_page: PER, page: 1, sort: 'cited_by_count:desc', select: sel })}`);
+  const total = pg1?.meta?.count ?? 0;
+  const res = Array.isArray(pg1?.results) ? [...pg1.results] : [];
+  onProgress?.(res.length, Math.min(total, MAX));
+
+  const pages = Math.min(Math.ceil(total / PER), Math.ceil(MAX / PER));
+  for (let p = 2; p <= pages; p++) {
+    if (res.length >= MAX) break;
+    const pg = await oaFetch(`${BASE}/works?${qs({ filter: f, per_page: PER, page: p, sort: 'cited_by_count:desc', select: sel })}`);
+    res.push(...(Array.isArray(pg?.results) ? pg.results : []));
+    onProgress?.(Math.min(res.length, MAX), Math.min(total, MAX));
+  }
+  return res.slice(0, MAX);
+}
+
+async function getCitingWorks(workId, from, to) {
+  const f = `cites:${sid(workId)}${buildYF(from, to)}`;
+  const sel = 'id,doi,display_name,authorships,publication_year,primary_location,cited_by_count';
+
+  const pg1 = await oaFetch(`${BASE}/works?${qs({ filter: f, per_page: PER, page: 1, select: sel })}`);
+  const total = pg1?.meta?.count ?? 0;
+  const res = Array.isArray(pg1?.results) ? [...pg1.results] : [];
+
+  const pages = Math.min(Math.ceil(total / PER), Math.ceil(MAX / PER));
+  for (let p = 2; p <= pages; p++) {
+    if (res.length >= MAX) break;
+    const pg = await oaFetch(`${BASE}/works?${qs({ filter: f, per_page: PER, page: p, select: sel })}`);
+    res.push(...(Array.isArray(pg?.results) ? pg.results : []));
+  }
+  return res.slice(0, MAX);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   CLASSIFICATION
+═══════════════════════════════════════════════════════════ */
+function authorIds(work) {
+  if (!Array.isArray(work?.authorships)) return [];
+  return work.authorships.map(a => a?.author?.id).filter(Boolean);
+}
+
+function classify(citeWork, resSet, coSet) {
+  const ids = authorIds(citeWork);
+  if (ids.some(id => resSet.has(id))) return 'c';
+  if (ids.some(id => coSet.has(id))) return 'b';
+  return 'a';
+}
+
+function buildCoauthorSet(works, resSet) {
+  const s = new Set();
+  for (const w of works) {
+    for (const id of authorIds(w)) {
+      if (!resSet.has(id)) s.add(id);
+    }
+  }
+  return s;
+}
+
+async function analyzeResearcher(researcher, works, from, to, onProgress) {
+  const resSet = new Set([researcher.id]);
+  const coSet = buildCoauthorSet(works, resSet);
+  const classified = [];
+
+  for (let i = 0; i < works.length; i++) {
+    const work = works[i];
+    const title = work.display_name?.slice(0, 55) ?? '…';
+    onProgress?.(`Analizando: ${title}…`, i + 1, works.length);
+
+    let cites = [];
+    try {
+      const citing = await getCitingWorks(work.id, from, to);
+      cites = citing.map(cw => ({ work: cw, type: classify(cw, resSet, coSet) }));
+    } catch {}
+
+    const countA = cites.filter(c => c.type === 'a').length;
+    const countB = cites.filter(c => c.type === 'a' || c.type === 'b').length;
+    const countC = cites.filter(c => c.type === 'c').length;
+    classified.push({ work, cites, countA, countB, countC, total: cites.length });
+  }
+
+  classified.sort((a, b) => b.total - a.total);
+
+  return {
+    researcher,
+    works: classified,
+    totalA: classified.reduce((s, w) => s + w.countA, 0),
+    totalB: classified.reduce((s, w) => s + w.countB, 0),
+    totalC: classified.reduce((s, w) => s + w.countC, 0),
+    total:  classified.reduce((s, w) => s + w.total, 0),
+  };
+}
+
+/* ═══════════════════════════════════════════════════════════
+   CSV EXPORT
+═══════════════════════════════════════════════════════════ */
+function csvEsc(s) {
+  if (!s) return '';
+  const t = String(s).replace(/"/g, '""');
+  return (t.includes(',') || t.includes('"') || t.includes('\n')) ? `"${t}"` : t;
+}
+
+function workUrl(w) {
+  if (w.doi) return `https://doi.org/${w.doi.replace(/https?:\/\/doi\.org\//i, '')}`;
+  if (w.primary_location?.landing_page_url) return w.primary_location.landing_page_url;
+  return `https://openalex.org/${sid(w.id)}`;
+}
+
+function fmtAuthors(w) {
+  if (!Array.isArray(w.authorships)) return '';
+  const names = w.authorships.slice(0, 20).map(a => a?.author?.display_name).filter(Boolean);
+  return names.join('; ');
+}
+
+function typeLabel(t) {
+  return t === 'a' ? 'Tipo A' : t === 'b' ? 'Tipo B' : 'Tipo C';
+}
+
+function generateCsv(result) {
+  const BOM = '﻿';
+  const header = 'Obra citada,Año obra,DOI obra,Título citante,Autores citante,Año citante,Revista citante,DOI citante,Tipo,URL citante';
+  const rows = [];
+  for (const cw of result.works) {
+    const wt = cw.work.display_name;
+    const wy = cw.work.publication_year ?? '';
+    const wd = cw.work.doi ? cw.work.doi.replace(/https?:\/\/doi\.org\//i, '') : '';
+    for (const cite of cw.cites) {
+      const j = cite.work.primary_location?.source?.display_name ?? '';
+      const cd = cite.work.doi ? cite.work.doi.replace(/https?:\/\/doi\.org\//i, '') : '';
+      rows.push([
+        csvEsc(wt), wy, csvEsc(wd),
+        csvEsc(cite.work.display_name), csvEsc(fmtAuthors(cite.work)),
+        cite.work.publication_year ?? '', csvEsc(j), csvEsc(cd),
+        typeLabel(cite.type), csvEsc(workUrl(cite.work))
+      ].join(','));
+    }
+  }
+  return BOM + [header, ...rows].join('\n');
+}
+
+function downloadCsv() {
+  if (!S.result) return;
+  const csv = generateCsv(S.result);
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `SNII_citas_${S.result.researcher.display_name.replace(/[^a-zA-Z0-9 ]/g,'').replace(/\s+/g,'_').slice(0,40)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   HTML HELPERS
+═══════════════════════════════════════════════════════════ */
+function h(s) {
+  return String(s ?? '')
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;');
+}
+
+function badge(type) {
+  const lbl = type === 'a' ? 'Tipo A' : type === 'b' ? 'Tipo B' : 'Tipo C';
+  return `<span class="badge badge-${type}">${lbl}</span>`;
+}
+
+function iconExternal() {
+  return `<svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M1.5 8.5l7-7M8.5 1.5H5M8.5 1.5V5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+
+function iconDownload() {
+  return `<svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true"><path d="M6.5 1v8M4 6.5l2.5 2.5L9 6.5M1.5 10v.5a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   RENDER: HEADER
+═══════════════════════════════════════════════════════════ */
+function renderHeader() {
+  const inResults = S.appState === 'results' && S.result;
+  const inError   = S.appState === 'error';
+  return `
+<header class="site-header">
+  <div class="container">
+    <div style="display:flex;align-items:center;gap:.75rem">
+      <span class="header-logo">SNII·Citas</span>
+      <span class="header-sub">Clasificador de Citas Académicas</span>
+    </div>
+    <div class="header-actions">
+      ${inResults ? `
+        <button class="btn btn-sm btn-header-outline" onclick="downloadCsv()">
+          ${iconDownload()} Descargar CSV
+        </button>
+        <button class="btn btn-sm btn-header-ghost" onclick="doReset()">Nueva búsqueda</button>
+      ` : inError ? `
+        <button class="btn btn-sm btn-header-ghost" onclick="doReset()">Nueva búsqueda</button>
+      ` : ''}
+    </div>
+  </div>
+</header>`;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   RENDER: HERO + SEARCH CARD
+═══════════════════════════════════════════════════════════ */
+function renderHero() {
+  if (S.appState === 'results') return '';
+  return `
+<section class="hero">
+  <div class="container">
+    ${S.appState === 'idle' ? `
+    <div class="hero-text">
+      <h1 class="hero-title">Clasificador de Citas Académicas</h1>
+      <p class="hero-sub">Analiza las citas de un investigador según los criterios del <span class="gold">SNII (Secihiti)</span>: Tipo A, B y C. Datos de OpenAlex.</p>
+    </div>` : ''}
+    ${renderSearchCard()}
+  </div>
+</section>`;
+}
+
+function renderSearchCard() {
+  const busy = S.searching || S.appState === 'loading';
+  return `
+<div class="search-card">
+  <div class="tab-bar">
+    <button class="tab-btn ${S.searchMode==='orcid'?'active':''}" onclick="setMode('orcid')">Por ORCID</button>
+    <button class="tab-btn ${S.searchMode==='name'?'active':''}" onclick="setMode('name')">Por nombre</button>
+    <button class="tab-btn ${S.searchMode==='doi'?'active':''}" onclick="setMode('doi')">Por DOI</button>
+  </div>
+  <div class="search-body">
+    ${S.searchMode === 'orcid' ? renderOrcidMode(busy) : ''}
+    ${S.searchMode === 'name'  ? renderNameMode(busy)  : ''}
+    ${S.searchMode === 'doi'   ? renderDoiMode(busy)   : ''}
+    ${renderYearFilter(busy)}
+    ${S.error && S.appState !== 'error' ? `
+    <div class="inline-alert"><span style="color:var(--c)">✕</span><p>${h(S.error)}</p></div>` : ''}
+  </div>
+</div>`;
+}
+
+function renderOrcidMode(busy) {
+  return `
+<div>
+  <label class="form-label" for="orcid-inp">ORCID del investigador</label>
+  <div class="search-row">
+    <input id="orcid-inp" type="text"
+      value="${h(S.orcidInput)}"
+      placeholder="0000-0000-0000-0000"
+      style="font-family:'DM Mono',monospace"
+      oninput="S.orcidInput=this.value"
+      onkeydown="if(event.key==='Enter')doOrcid()"
+      ${busy ? 'disabled' : ''}>
+    <button class="btn btn-primary btn-md" onclick="doOrcid()"
+      ${busy || !S.orcidInput.trim() ? 'disabled' : ''}>
+      ${busy ? 'Buscando…' : 'Analizar'}
+    </button>
+  </div>
+  <p style="margin-top:.4rem;font-size:.75rem;color:var(--muted)">
+    Ejemplo: <span style="font-family:'DM Mono',monospace">0000-0002-3566-1330</span>
+  </p>
+</div>`;
+}
+
+function renderNameMode(busy) {
+  return `
+<div>
+  <label class="form-label" for="name-inp">Nombre del investigador</label>
+  <div class="search-row">
+    <input id="name-inp" type="text"
+      value="${h(S.nameInput)}"
+      placeholder="García López, María"
+      oninput="S.nameInput=this.value"
+      onkeydown="if(event.key==='Enter')doName()"
+      ${busy ? 'disabled' : ''}>
+    <button class="btn btn-primary btn-md" onclick="doName()"
+      ${busy || !S.nameInput.trim() ? 'disabled' : ''}>
+      ${busy ? 'Buscando…' : 'Buscar'}
+    </button>
+  </div>
+  ${S.searchResults.length > 0 ? `
+  <div class="autocomplete">
+    <div class="autocomplete-header">Selecciona el perfil correcto</div>
+    <div class="autocomplete-list">
+      ${S.searchResults.map((a, i) => `
+      <button class="autocomplete-item" onclick="selectAuthor(${i})" ${busy ? 'disabled' : ''}>
+        <div class="ai-name">${h(a.display_name)}</div>
+        <div class="ai-meta">
+          ${a.last_known_institutions?.[0] ? `<span class="ai-meta-item">${h(a.last_known_institutions[0].display_name.slice(0,60))}</span>` : ''}
+          ${a.works_count !== undefined ? `<span class="ai-meta-item">${a.works_count.toLocaleString('es-MX')} obras</span>` : ''}
+          ${a.orcid ? `<span class="ai-meta-item" style="font-family:'DM Mono',monospace;color:var(--gold)">${h(a.orcid.replace('https://orcid.org/',''))}</span>` : ''}
+        </div>
+      </button>`).join('')}
+    </div>
+  </div>` : ''}
+</div>`;
+}
+
+function renderDoiMode(busy) {
+  return `
+<div>
+  <label class="form-label" for="doi-inp">DOI(s) de obras del investigador</label>
+  <textarea id="doi-inp" rows="4"
+    placeholder="10.1000/xyz123&#10;10.1001/abc456"
+    style="font-family:'DM Mono',monospace;font-size:.8rem"
+    oninput="S.doiInput=this.value"
+    ${busy ? 'disabled' : ''}>${h(S.doiInput)}</textarea>
+  <button class="btn btn-primary btn-md" style="margin-top:.5rem"
+    onclick="doDoi()" ${busy || !S.doiInput.trim() ? 'disabled' : ''}>
+    ${busy ? 'Buscando…' : 'Identificar autores'}
+  </button>
+  <p style="margin-top:.4rem;font-size:.75rem;color:var(--muted)">Uno o varios DOIs, uno por línea o separados por coma. Máx. 5.</p>
+  ${S.doiAuthors.length > 0 ? `
+  <div class="autocomplete" style="margin-top:.6rem">
+    <div class="autocomplete-header">Selecciona el investigador a analizar</div>
+    <div class="autocomplete-list">
+      ${S.doiAuthors.map((a, i) => `
+      <button class="autocomplete-item" onclick="selectDoiAuthor(${i})" ${busy ? 'disabled' : ''}>
+        <div class="ai-name">${h(a.display_name)}</div>
+        <div class="ai-meta">
+          <span class="ai-meta-item" style="font-family:'DM Mono',monospace">${h(sid(a.id))}</span>
+        </div>
+      </button>`).join('')}
+    </div>
+  </div>` : ''}
+</div>`;
+}
+
+function renderYearFilter(busy) {
+  return `
+<div class="year-filter">
+  <p class="year-filter-title">Filtro temporal <span style="font-weight:400;color:var(--muted)">(opcional)</span></p>
+  <div class="year-presets">
+    <button class="pill" onclick="setPreset(3)" ${busy ? 'disabled' : ''}>Últimos 3 años</button>
+    <button class="pill" onclick="setPreset(5)" ${busy ? 'disabled' : ''}>Últimos 5 años</button>
+    <button class="pill" onclick="setPreset(10)" ${busy ? 'disabled' : ''}>Últimos 10 años</button>
+    ${S.yearFrom || S.yearTo ? `
+    <button class="pill" style="color:var(--accent);border-color:var(--accent)" onclick="clearPreset()" ${busy ? 'disabled' : ''}>✕ Limpiar</button>` : ''}
+  </div>
+  <div class="year-inputs">
+    <div style="flex:1">
+      <label style="font-size:.75rem;color:var(--muted);display:block;margin-bottom:.25rem">Desde</label>
+      <input type="number" value="${h(S.yearFrom)}" placeholder="1990"
+        min="1900" max="${CY}" oninput="S.yearFrom=this.value" ${busy ? 'disabled' : ''}>
+    </div>
+    <span class="year-sep">—</span>
+    <div style="flex:1">
+      <label style="font-size:.75rem;color:var(--muted);display:block;margin-bottom:.25rem">Hasta</label>
+      <input type="number" value="${h(S.yearTo)}" placeholder="${CY}"
+        min="1900" max="${CY}" oninput="S.yearTo=this.value" ${busy ? 'disabled' : ''}>
+    </div>
+  </div>
+</div>`;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   RENDER: LOADING
+═══════════════════════════════════════════════════════════ */
+function renderLoading() {
+  const pct = S.loadingTotal > 0 ? Math.round(S.loadingCurrent / S.loadingTotal * 100) : 0;
+  const steps = [
+    'Recuperar perfil del investigador',
+    'Obtener obras publicadas',
+    'Calcular coautores y relaciones',
+    'Analizar citas obra por obra',
+    'Clasificar en Tipo A, B y C',
+  ];
+  return `
+<div class="loading-wrap">
+  <div class="spinner"></div>
+  <div class="loading-progress-wrap">
+    <div class="progress-track">
+      <div class="progress-fill" style="width:${pct}%"></div>
+    </div>
+    <div class="loading-labels">
+      <span>${S.loadingCurrent} / ${S.loadingTotal}</span>
+      <span>${pct}%</span>
+    </div>
+  </div>
+  <div>
+    <p class="loading-step">${h(S.loadingStep || 'Iniciando análisis…')}</p>
+    <p class="loading-hint">Consultando OpenAlex. El tiempo depende del número de obras y citas.</p>
+  </div>
+  <div class="steps-box">
+    <p class="steps-title">Proceso</p>
+    ${steps.map((label, i) => {
+      const pctStep = pct / 100;
+      const done = pctStep > ((i + 1) / steps.length);
+      const active = !done && pctStep >= (i / steps.length);
+      const cls = done ? 'done' : active ? 'active' : 'pending';
+      return `<div class="step-row">
+        <span class="step-num step-num-${cls}">${done ? '✓' : i + 1}</span>
+        <span class="step-label step-label-${cls}">${h(label)}</span>
+      </div>`;
+    }).join('')}
+  </div>
+</div>`;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   RENDER: ERROR
+═══════════════════════════════════════════════════════════ */
+function renderError() {
+  return `
+<div class="error-card">
+  <span class="error-icon">⚠</span>
+  <h2 class="error-title">Error en el análisis</h2>
+  <p class="error-msg">${h(S.error)}</p>
+  <button class="btn btn-primary btn-md" style="margin-top:1.25rem" onclick="doReset()">
+    Intentar de nuevo
+  </button>
+</div>`;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   RENDER: RESULTS COMPONENTS
+═══════════════════════════════════════════════════════════ */
+function renderResearcherCard() {
+  const r = S.result.researcher;
+  return `
+<div class="researcher-card">
+  <div class="researcher-row">
+    <div>
+      <h2 class="researcher-name">${h(r.display_name)}</h2>
+      <div class="researcher-meta">
+        ${r.orcid ? `<a href="${h(r.orcid)}" target="_blank" rel="noopener noreferrer" class="r-orcid">ORCID: ${h(r.orcid.replace('https://orcid.org/',''))}</a>` : ''}
+        ${r.last_known_institutions?.[0] ? `<span class="r-muted">${h(r.last_known_institutions[0].display_name.slice(0,70))}</span>` : ''}
+        ${r.works_count !== undefined ? `<span class="r-muted">${r.works_count.toLocaleString('es-MX')} obras en OpenAlex</span>` : ''}
+        ${r.summary_stats?.h_index !== undefined ? `<span class="r-muted" style="font-family:'DM Mono',monospace">h-index: ${r.summary_stats.h_index}</span>` : ''}
+      </div>
+    </div>
+    <div class="works-analyzed">
+      <p class="wa-label">Obras analizadas</p>
+      <p class="wa-num">${S.result.works.length}</p>
+    </div>
+  </div>
+</div>`;
+}
+
+function renderSummaryCards() {
+  const r = S.result;
+  const cards = [
+    { type: 'all', label: 'Total citas',    count: r.total,  grad: 'var(--grad-total)', tc: '#f4efe6', desc: 'todas las citas recibidas' },
+    { type: 'a',   label: 'Tipo A',         count: r.totalA, grad: 'var(--grad-a)',     tc: '#a8f0c8', desc: 'completamente independientes' },
+    { type: 'b',   label: 'Tipo B',         count: r.totalB, grad: 'var(--grad-b)',     tc: '#a8c8f0', desc: 'sin autocita directa (≥A)' },
+    { type: 'c',   label: 'Tipo C',         count: r.totalC, grad: 'var(--grad-c)',     tc: '#f0a8c8', desc: 'autocitas directas' },
+  ];
+  return `
+<div class="summary-grid">
+  ${cards.map(c => `
+  <button class="summary-card ${S.filterType === c.type ? 'selected' : ''}"
+    style="background:${c.grad}" onclick="setFilter('${c.type}')">
+    <div class="sc-label" style="color:${c.tc}">${h(c.label)}</div>
+    <div class="sc-count">${c.count.toLocaleString('es-MX')}</div>
+    <div class="sc-desc" style="color:${c.tc}">${h(c.desc)}</div>
+    ${S.filterType === c.type ? `<div class="sc-active" style="color:${c.tc}">▶ Filtro activo</div>` : ''}
+  </button>`).join('')}
+</div>`;
+}
+
+function renderRelationBar() {
+  const r = S.result;
+  return `
+<div class="relation-bar">
+  <span>Total: <span class="rel-num" style="color:var(--ink)">${r.total}</span></span>
+  <span>≥</span>
+  <span>Tipo B: <span class="rel-num" style="color:var(--b)">${r.totalB}</span></span>
+  <span>≥</span>
+  <span>Tipo A: <span class="rel-num" style="color:var(--a)">${r.totalA}</span></span>
+  <span style="margin-left:auto">Tipo C (autocitas): <span class="rel-num" style="color:var(--c)">${r.totalC}</span></span>
+</div>`;
+}
+
+function renderCiteCard(cite) {
+  const url = workUrl(cite.work);
+  const auths = (() => {
+    if (!Array.isArray(cite.work.authorships)) return '';
+    const names = cite.work.authorships.slice(0, 6).map(a => a?.author?.display_name).filter(Boolean);
+    const full  = cite.work.authorships.length > 6;
+    return names.join(', ') + (full ? ' et al.' : '');
+  })();
+  const journal = cite.work.primary_location?.source?.display_name ?? '';
+  const doi = cite.work.doi ? cite.work.doi.replace(/https?:\/\/doi\.org\//i, '') : '';
+
+  return `
+<div class="cite-card cite-card-${cite.type}">
+  <a href="${h(url)}" target="_blank" rel="noopener noreferrer" class="cite-title">
+    ${h(cite.work.display_name)}
+  </a>
+  ${auths ? `<p class="cite-authors">${h(auths)}</p>` : ''}
+  <div class="cite-meta">
+    ${journal ? `<span class="cite-journal">${h(journal.slice(0,60))}</span>` : ''}
+    ${cite.work.publication_year ? `<span class="cite-year">${cite.work.publication_year}</span>` : ''}
+    ${doi ? `<span class="cite-doi">${h(doi.slice(0,45))}</span>` : ''}
+  </div>
+  <div class="cite-footer">
+    <div style="display:flex;align-items:center;gap:.4rem">
+      ${badge(cite.type)}
+      ${cite.work.cited_by_count > 0 ? `<span class="cite-cited">${cite.work.cited_by_count.toLocaleString('es-MX')} citas</span>` : ''}
+    </div>
+    <a href="${h(url)}" target="_blank" rel="noopener noreferrer" class="cite-link">
+      Ver fuente ${iconExternal()}
+    </a>
+  </div>
+</div>`;
+}
+
+function renderWorkItem(cw, idx) {
+  const isOpen = openWorks.has(idx);
+  const cf = citFilters.get(idx) || 'all';
+  const doi = cw.work.doi ? cw.work.doi.replace(/https?:\/\/doi\.org\//i, '') : '';
+  const wUrl = workUrl(cw.work);
+
+  const filteredCites = cw.cites.filter(c => {
+    if (cf === 'all') return true;
+    if (cf === 'a') return c.type === 'a';
+    if (cf === 'b') return c.type === 'a' || c.type === 'b';
+    if (cf === 'c') return c.type === 'c';
+    return true;
+  });
+
+  return `
+<div class="work-item ${isOpen ? 'open' : ''}" id="wi-${idx}">
+  <button class="work-trigger" onclick="toggleWork(${idx})">
+    <span class="work-chevron">▶</span>
+    <div class="work-info">
+      <p class="work-title">${h(cw.work.display_name)}</p>
+      <div class="work-meta">
+        ${cw.work.publication_year ? `<span class="work-meta-item">${cw.work.publication_year}</span>` : ''}
+        ${cw.work.primary_location?.source?.display_name
+          ? `<span class="work-meta-item" style="font-style:italic">${h(cw.work.primary_location.source.display_name.slice(0,60))}</span>` : ''}
+        ${doi ? `<a href="${h(wUrl)}" target="_blank" rel="noopener noreferrer" class="work-meta-doi" onclick="event.stopPropagation()">${h(doi.slice(0,42))} ↗</a>` : ''}
+      </div>
+    </div>
+    <div class="work-badges">
+      <span class="badge badge-n">${cw.total}</span>
+      ${cw.countA > 0 ? `<span class="badge badge-a">A: ${cw.countA}</span>` : ''}
+      ${cw.countB > 0 ? `<span class="badge badge-b">B: ${cw.countB}</span>` : ''}
+      ${cw.countC > 0 ? `<span class="badge badge-c">C: ${cw.countC}</span>` : ''}
+    </div>
+  </button>
+  ${isOpen ? `
+  <div class="work-content">
+    ${cw.cites.length > 0 ? `
+    <div class="cite-filter-row">
+      ${[
+        ['all', `Todas (${cw.total})`],
+        ['a',   `Tipo A (${cw.countA})`],
+        ['b',   `Tipo B (${cw.countB})`],
+        ['c',   `Tipo C (${cw.countC})`],
+      ].map(([f, lbl]) => {
+        const active = cf === f;
+        return `<button class="pill ${active ? 'active-'+f : ''}" onclick="setCitFilter(${idx},'${f}')">${lbl}</button>`;
+      }).join('')}
+    </div>
+    ${filteredCites.length > 0
+      ? `<div class="cite-grid">${filteredCites.map(c => renderCiteCard(c)).join('')}</div>`
+      : `<p class="empty-state">No hay citas de este tipo para esta obra.</p>`
+    }` : `<p class="empty-state">Esta obra no tiene citas registradas en OpenAlex.</p>`}
+  </div>` : ''}
+</div>`;
+}
+
+function renderWorksSection() {
+  const r = S.result;
+  const filtered = r.works.filter(cw => {
+    if (S.filterType === 'all') return true;
+    if (S.filterType === 'a') return cw.countA > 0;
+    if (S.filterType === 'b') return cw.countB > 0;
+    if (S.filterType === 'c') return cw.countC > 0;
+    return true;
+  });
+
+  if (filtered.length === 0) {
+    return `<div class="works-list card">
+      <p class="empty-state" style="padding:2rem">
+        No hay obras con citas de Tipo ${S.filterType.toUpperCase()} en este análisis.
+      </p>
+    </div>`;
+  }
+
+  return `
+<div class="works-list">
+  <div class="works-list-header">
+    <span style="font-size:.875rem;font-weight:600">
+      Obras analizadas
+      <span style="font-size:.8rem;color:var(--muted);font-family:'DM Mono',monospace">(${filtered.length})</span>
+    </span>
+    <span style="font-size:.75rem;color:var(--muted)">Haz clic para ver las citas</span>
+  </div>
+  <div style="background:var(--card)">
+    ${filtered.map(cw => renderWorkItem(cw, r.works.indexOf(cw))).join('')}
+  </div>
+</div>`;
+}
+
+function renderTypeLegend() {
+  const items = [
+    { key:'a', title:'Tipo A', cls:'legend-item-a', bc:'legend-badge-a',
+      desc:'Completamente independiente. Ningún autor del artículo citante es coautor del trabajo citado. Citas de mayor valor para el SNII.' },
+    { key:'b', title:'Tipo B', cls:'legend-item-b', bc:'legend-badge-b',
+      desc:'Sin autocita directa. Puede haber coautores compartidos, pero el investigador evaluado NO es autor del artículo citante. Incluye todas las Tipo A.' },
+    { key:'c', title:'Tipo C', cls:'legend-item-c', bc:'legend-badge-c',
+      desc:'Autocita. El investigador evaluado es autor tanto del artículo citante como del citado.' },
+  ];
+  return `
+<div class="card legend-card">
+  <p class="legend-title">Clasificación de citas SNII</p>
+  <div class="legend-items">
+    ${items.map(it => `
+    <div class="legend-item ${it.cls}">
+      <span class="legend-badge ${it.bc}">${it.title}</span>
+      <p class="legend-desc">${it.desc}</p>
+    </div>`).join('')}
+  </div>
+  <p class="legend-formula">Relación garantizada: <code>Total ≥ Tipo B ≥ Tipo A</code></p>
+</div>`;
+}
+
+function renderDisclaimer() {
+  return `
+<div class="disclaimer">
+  <span class="disc-icon">⚠</span>
+  <div>
+    <p class="disc-title">Herramienta no oficial</p>
+    <p class="disc-text">
+      Esta herramienta <strong>no está afiliada al SNII ni a la Secihiti</strong>.
+      Los datos provienen de <strong>OpenAlex</strong> y pueden diferir de Scopus,
+      Web of Science u otras bases usadas en evaluaciones oficiales.
+      Úsala como orientación y verifica con las fuentes oficiales antes de reportar resultados formales.
+    </p>
+  </div>
+</div>`;
+}
+
+function renderHowTo() {
+  const steps = [
+    { title: 'Elige un modo de búsqueda', desc: 'Por ORCID (más preciso), por nombre o por DOI de sus obras.' },
+    { title: 'Aplica un filtro temporal (opcional)', desc: 'Usa los presets de años recientes o ingresa un rango personalizado.' },
+    { title: 'Espera el análisis', desc: 'Las citas se consultan obra por obra. Puede tomar varios minutos para investigadores prolíficos.' },
+    { title: 'Explora los resultados', desc: 'Usa las tarjetas de Tipo A/B/C para filtrar, y expande cada obra para ver sus citas.' },
+    { title: 'Descarga el CSV', desc: 'Compatible con Excel (UTF-8 BOM) para análisis adicional o reportes.' },
+  ];
+  return `
+<div class="howto">
+  <p class="howto-title">Cómo usar</p>
+  <ol class="howto-list">
+    ${steps.map((s, i) => `
+    <li class="howto-item">
+      <span class="howto-num">${i + 1}</span>
+      <div>
+        <p class="howto-step-title">${s.title}</p>
+        <p class="howto-step-desc">${s.desc}</p>
+      </div>
+    </li>`).join('')}
+  </ol>
+</div>`;
+}
+
+function renderMethodNote() {
+  const r = S.result;
+  return `
+<div class="method-card">
+  <h3 class="method-title">Nota metodológica</h3>
+  <p class="method-text">
+    Se analizaron <strong>${r.works.length}</strong> obras de
+    <strong>${h(r.researcher.display_name)}</strong> y sus citas registradas en
+    <a href="https://openalex.org" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">OpenAlex</a>.
+    Total de citas procesadas: <strong style="font-family:'DM Mono',monospace">${r.total}</strong>.
+  </p>
+  <ul class="method-list">
+    <li><strong>Tipo A (${r.totalA}):</strong> ningún autor del citante es coautor del citado.</li>
+    <li><strong>Tipo B (${r.totalB}):</strong> el investigador no es autor del citante (incluye Tipo A).</li>
+    <li><strong>Tipo C (${r.totalC}):</strong> el investigador es autor del citante (autocita).</li>
+  </ul>
+  <p class="method-text">
+    Relación: Total (${r.total}) ≥ Tipo B (${r.totalB}) ≥ Tipo A (${r.totalA}).
+  </p>
+  <p class="method-text" style="margin-top:.5rem">
+    Herramienta no oficial. No afiliada al SNII/Secihiti.
+    Datos de OpenAlex (CC0). Verifica con fuentes oficiales antes de usar en evaluaciones formales.
+  </p>
+</div>`;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   RENDER: FOOTER
+═══════════════════════════════════════════════════════════ */
+function renderFooter() {
+  return `
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-col">
+      <span class="footer-brand">SNII·Citas</span>
+      <span>Herramienta no oficial, no afiliada al SNII ni a la Secihiti.</span>
+      <span>Datos: <a href="https://openalex.org" target="_blank" rel="noopener noreferrer" class="footer-link">OpenAlex</a> (CC0).</span>
+    </div>
+    <div class="footer-col footer-right">
+      <span>Inspirado en <a href="https://snii-citas.onrender.com" target="_blank" rel="noopener noreferrer" class="footer-link">snii-citas.onrender.com</a></span>
+      <span>Herramienta original por Ricardo Aguilar Garay</span>
+      <a href="https://orcid.org/0000-0002-3566-1330" target="_blank" rel="noopener noreferrer" class="footer-orcid">0000-0002-3566-1330</a>
+    </div>
+  </div>
+</footer>`;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   MAIN RENDER
+═══════════════════════════════════════════════════════════ */
+function render() {
+  const scrollY = window.scrollY;
+  let html = renderHeader() + renderHero();
+
+  html += `<div class="container"><div class="main-content">`;
+
+  if (S.appState === 'idle') {
+    html += `
+<div class="two-col">
+  <div>
+    <div class="section">${renderDisclaimer()}</div>
+    <div class="section">${renderHowTo()}</div>
+  </div>
+  <div>${renderTypeLegend()}</div>
+</div>`;
+  }
+
+  if (S.appState === 'loading') {
+    html += renderLoading();
+  }
+
+  if (S.appState === 'error') {
+    html += renderError();
+  }
+
+  if (S.appState === 'results' && S.result) {
+    html += `<div class="results-grid">`;
+    html += renderResearcherCard();
+    html += renderSummaryCards();
+    html += renderRelationBar();
+    html += `
+<div class="filter-row">
+  <span class="filter-label">Filtrar obras por tipo:</span>
+  ${[
+    ['all', 'Todas las obras'],
+    ['a',   'Con Tipo A'],
+    ['b',   'Con Tipo B'],
+    ['c',   'Con Tipo C'],
+  ].map(([f, lbl]) => {
+    const active = S.filterType === f;
+    return `<button class="pill ${active ? 'active-'+f : ''}" onclick="setFilter('${f}')">${lbl}</button>`;
+  }).join('')}
+  <button class="pill" style="margin-left:auto;display:flex;align-items:center;gap:.3rem" onclick="downloadCsv()">
+    ${iconDownload()} Descargar CSV
+  </button>
+</div>`;
+    html += renderWorksSection();
+    html += renderMethodNote();
+    html += renderTypeLegend();
+    html += `
+<div style="text-align:center;padding-top:.5rem">
+  <button class="btn btn-outline btn-lg" onclick="doReset()">Nueva búsqueda</button>
+</div>`;
+    html += `</div>`;
+  }
+
+  html += `</div></div>`;
+  html += renderFooter();
+
+  document.getElementById('app').innerHTML = html;
+  window.scrollTo(0, scrollY);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   STATE ACTIONS
+═══════════════════════════════════════════════════════════ */
+function update(patch) {
+  Object.assign(S, patch);
+  render();
+}
+
+function doReset() {
+  openWorks.clear();
+  citFilters.clear();
+  update({
+    appState: 'idle', result: null, error: null, filterType: 'all',
+    loadingStep: '', loadingCurrent: 0, loadingTotal: 0,
+    searchResults: [], doiAuthors: [], searching: false,
+  });
+}
+
+function setMode(mode) {
+  update({ searchMode: mode, searchResults: [], doiAuthors: [], error: null });
+}
+
+function setPreset(years) {
+  update({ yearFrom: String(CY - years + 1), yearTo: String(CY) });
+}
+
+function clearPreset() {
+  update({ yearFrom: '', yearTo: '' });
+}
+
+function setFilter(f) {
+  update({ filterType: f });
+}
+
+function toggleWork(idx) {
+  if (openWorks.has(idx)) openWorks.delete(idx);
+  else openWorks.add(idx);
+  render();
+}
+
+function setCitFilter(idx, f) {
+  citFilters.set(idx, f);
+  render();
+}
+
+/* ═══════════════════════════════════════════════════════════
+   SEARCH HANDLERS
+═══════════════════════════════════════════════════════════ */
+async function doOrcid() {
+  const v = S.orcidInput.trim();
+  if (!v) return;
+  update({ searching: true, error: null });
+  try {
+    const author = await getAuthorByOrcid(v);
+    update({ searching: false });
+    await runAnalysis(author);
+  } catch (err) {
+    update({ searching: false, error: 'No se encontró el autor con ese ORCID. Verifica el número e intenta de nuevo.' });
+  }
+}
+
+async function doName() {
+  const v = S.nameInput.trim();
+  if (!v) return;
+  update({ searching: true, error: null, searchResults: [] });
+  try {
+    const results = await searchAuthors(v);
+    if (results.length === 0) {
+      update({ searching: false, error: 'No se encontraron autores con ese nombre en OpenAlex.' });
+    } else {
+      update({ searching: false, searchResults: results });
+    }
+  } catch (err) {
+    update({ searching: false, error: err.message || 'Error al buscar autores.' });
+  }
+}
+
+async function selectAuthor(idx) {
+  const a = S.searchResults[idx];
+  if (!a) return;
+  update({ searching: true, error: null });
+  try {
+    const full = await getAuthorById(a.id);
+    update({ searching: false, searchResults: [] });
+    await runAnalysis(full);
+  } catch {
+    update({ searching: false, searchResults: [] });
+    await runAnalysis(a);
+  }
+}
+
+async function doDoi() {
+  const v = S.doiInput.trim();
+  if (!v) return;
+  update({ searching: true, error: null, doiAuthors: [] });
+  try {
+    const dois = v.split(/[\n,]+/).map(d => d.trim()).filter(Boolean).slice(0, 5);
+    const works = [];
+    for (const doi of dois) {
+      try { works.push(await getWorkByDoi(doi)); } catch {}
+    }
+    const map = new Map();
+    for (const w of works) {
+      if (!Array.isArray(w.authorships)) continue;
+      for (const as of w.authorships) {
+        if (as?.author?.id && !map.has(as.author.id)) {
+          map.set(as.author.id, { id: as.author.id, display_name: as.author.display_name });
+        }
+      }
+    }
+    const authors = Array.from(map.values());
+    if (authors.length === 0) {
+      update({ searching: false, error: 'No se encontraron autores para los DOIs ingresados.' });
+    } else {
+      update({ searching: false, doiAuthors: authors });
+    }
+  } catch (err) {
+    update({ searching: false, error: err.message || 'Error al buscar por DOI.' });
+  }
+}
+
+async function selectDoiAuthor(idx) {
+  const a = S.doiAuthors[idx];
+  if (!a) return;
+  update({ searching: true, error: null });
+  try {
+    const full = await getAuthorById(a.id);
+    update({ searching: false, doiAuthors: [] });
+    await runAnalysis(full);
+  } catch {
+    update({ searching: false, doiAuthors: [] });
+    await runAnalysis(a);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   ANALYSIS
+═══════════════════════════════════════════════════════════ */
+async function runAnalysis(author) {
+  openWorks.clear();
+  citFilters.clear();
+  const from = parseInt(S.yearFrom) || null;
+  const to   = parseInt(S.yearTo)   || null;
+
+  update({
+    appState: 'loading', result: null, error: null,
+    filterType: 'all', loadingStep: 'Obteniendo obras publicadas…',
+    loadingCurrent: 0, loadingTotal: 1,
+  });
+
+  try {
+    const works = await getWorksForAuthor(
+      author.id, from, to,
+      (loaded, total) => {
+        S.loadingStep    = `Cargando obras: ${loaded} de ${total}…`;
+        S.loadingCurrent = loaded;
+        S.loadingTotal   = total;
+        render();
+      }
+    );
+
+    if (works.length === 0) {
+      update({
+        appState: 'error',
+        error: `No se encontraron obras para este investigador en OpenAlex${from||to?' con el filtro temporal aplicado':''
+        }. Verifica el perfil o amplía el rango de años.`,
+      });
+      return;
+    }
+
+    S.loadingStep    = 'Calculando coautores…';
+    S.loadingCurrent = 0;
+    S.loadingTotal   = works.length;
+    render();
+
+    const result = await analyzeResearcher(
+      author, works, from, to,
+      (step, current, total) => {
+        S.loadingStep    = step;
+        S.loadingCurrent = current;
+        S.loadingTotal   = total;
+        render();
+      }
+    );
+
+    update({ appState: 'results', result });
+  } catch (err) {
+    const msg = err.message || '';
+    update({
+      appState: 'error',
+      error: msg.includes('429')
+        ? 'OpenAlex ha limitado las peticiones (HTTP 429). Espera unos segundos e intenta de nuevo.'
+        : msg.includes('404')
+        ? 'No se encontró el autor o la obra en OpenAlex. Verifica el identificador.'
+        : `Error al consultar OpenAlex: ${msg}`,
+    });
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════════════════ */
+render();
+</script>
+</body>
+</html>
